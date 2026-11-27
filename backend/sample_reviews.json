@@ -1,0 +1,5 @@
+[
+  {"text": "Отличный сервис, еда была очень вкусной!", "expected_sentiment": "positive"},
+  {"text": "Ждали заказ слишком долго, кофе принесли холодным.", "expected_sentiment": "negative"},
+  {"text": "Кафе находится рядом с университетом.", "expected_sentiment": "neutral"}
+]
