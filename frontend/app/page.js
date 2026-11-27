@@ -13,7 +13,7 @@ export default function Home() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function loadData() {
+  async function loadData(clearMessage = true) {
     try {
       const [reviewsResponse, statsResponse] = await Promise.all([
         fetch(`${API_URL}/reviews`), fetch(`${API_URL}/stats`),
@@ -21,7 +21,7 @@ export default function Home() {
       if (!reviewsResponse.ok || !statsResponse.ok) throw new Error();
       setReviews(await reviewsResponse.json());
       setStats(await statsResponse.json());
-      setMessage("");
+      if (clearMessage) setMessage("");
     } catch {
       setMessage("Не удалось подключиться к серверу. Запустите backend на порту 8000.");
     }
@@ -46,7 +46,7 @@ export default function Home() {
       const review = await response.json();
       setText("");
       setMessage(`Готово: тональность — ${labels[review.sentiment]}.`);
-      await loadData();
+      await loadData(false);
     } catch {
       setMessage("Не удалось сохранить отзыв. Проверьте, что сервер запущен.");
     } finally {
