@@ -9,6 +9,7 @@ class SentimentTests(unittest.TestCase):
 
     def test_negative_review(self):
         self.assertEqual(analyze_sentiment("Ужасно долго и невкусно"), "negative")
+        self.assertEqual(analyze_sentiment("Фигня"), "negative")
 
     def test_neutral_review(self):
         self.assertEqual(analyze_sentiment("Заказ был сделан во вторник"), "neutral")

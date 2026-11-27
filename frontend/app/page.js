@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const labels = { positive: "Положительный", negative: "Отрицательный", neutral: "Нейтральный" };
 const descriptions = { positive: "Положительная оценка", negative: "Требует внимания", neutral: "Нейтральная оценка" };
+const classifierLabels = { baseline: "Базовый метод", "baseline-fallback": "Базовый метод", "nlp-rubert-tiny2": "NLP-модель" };
 
 export default function Home() {
   const [text, setText] = useState("");
@@ -89,7 +90,7 @@ export default function Home() {
         </section>
         <section className="panel recent-reviews">
           <div className="heading"><div><p className="kicker">История</p><h2>Последние отзывы</h2></div><div className="review-actions"><select aria-label="Фильтр по тональности" value={filter} onChange={(event) => setFilter(event.target.value)}><option value="all">Все</option>{Object.entries(labels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select><button className="secondary" onClick={loadData}>Обновить</button></div></div>
-          {filteredReviews.length === 0 ? <p className="empty">Подходящих отзывов пока нет.</p> : <div className="reviews">{filteredReviews.map((review) => <article className="review" key={review.id}><div className="review-text"><p>{review.text}</p><time dateTime={review.created_at}>{new Date(`${review.created_at}Z`).toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" })} · {review.classifier || "baseline"}</time></div><div className="review-status"><span className={`badge ${review.sentiment}`}>{labels[review.sentiment]}</span><small>{review.confidence ? `${Math.round(review.confidence * 100)}% уверенности` : descriptions[review.sentiment]}</small></div></article>)}</div>}
+          {filteredReviews.length === 0 ? <p className="empty">Подходящих отзывов пока нет.</p> : <div className="reviews">{filteredReviews.map((review) => <article className="review" key={review.id}><div className="review-text"><p>{review.text}</p><time dateTime={review.created_at}>{new Date(`${review.created_at}Z`).toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" })} · {classifierLabels[review.classifier] || "Базовый метод"}</time></div><div className="review-status"><span className={`badge ${review.sentiment}`}>{labels[review.sentiment]}</span><small>{review.confidence ? `${Math.round(review.confidence * 100)}% уверенности` : descriptions[review.sentiment]}</small></div></article>)}</div>}
         </section>
       </section>
     </main>

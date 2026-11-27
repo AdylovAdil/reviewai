@@ -7,6 +7,7 @@ import re
 from .sentiment import analyze_sentiment
 
 MODEL_ID = "seara/rubert-tiny2-russian-sentiment"
+CACHE_DIR = Path(__file__).resolve().parent.parent / ".hf_cache" / "hub"
 KYRGYZ_MARKERS = {"жакшы", "даамдуу", "рахмат", "кызмат", "тамак", "болду", "начар", "күттүк", "муздак"}
 
 
@@ -42,7 +43,7 @@ class LocalRussianNlpClassifier:
                 from huggingface_hub import snapshot_download
                 from transformers import pipeline
 
-                model_path = snapshot_download(MODEL_ID, local_files_only=True)
+                model_path = snapshot_download(MODEL_ID, cache_dir=CACHE_DIR, local_files_only=True)
                 self._pipeline = pipeline("text-classification", model=model_path, tokenizer=model_path, device=-1)
             except Exception as error:  # fallback keeps the web app available
                 self._error = f"Локальная NLP-модель недоступна: {error.__class__.__name__}"
