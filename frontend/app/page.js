@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const labels = { positive: "Положительный", negative: "Отрицательный", neutral: "Нейтральный" };
+const descriptions = { positive: "Положительная оценка", negative: "Требует внимания", neutral: "Нейтральная оценка" };
 
 export default function Home() {
   const [text, setText] = useState("");
@@ -53,32 +54,40 @@ export default function Home() {
     }
   }
 
+  function share(value) {
+    if (!stats.total) return "0%";
+    return `${Math.round((value / stats.total) * 100)}%`;
+  }
+
   return (
-    <main>
-      <section className="hero">
-        <p className="eyebrow">ДЕМОНСТРАЦИОННЫЙ MVP</p>
-        <h1>ReviewAI</h1>
-        <p className="subtitle">Сбор отзывов и базовый анализ тональности</p>
+    <main className="dashboard">
+      <header className="hero">
+        <div className="brand"><span className="brand-mark">R</span><span>ReviewAI</span></div>
+        <div className="hero-copy">
+          <p className="eyebrow">Панель отзывов</p>
+          <h1>Отзывы в одном месте</h1>
+          <p className="subtitle">Добавляйте отзывы, отслеживайте тональность и замечайте изменения в оценках клиентов.</p>
+        </div>
+      </header>
+      <section className="stats" aria-label="Статистика отзывов">
+        <article className="stat-card total"><div><span>Всего отзывов</span><strong>{stats.total}</strong></div><i aria-hidden="true">⌁</i></article>
+        {Object.entries(labels).map(([sentiment, label]) => <article className={`stat-card ${sentiment}`} key={sentiment}><div><span>{label}</span><strong>{stats[sentiment]}</strong><small>{share(stats[sentiment])} от общего числа</small></div><i aria-hidden="true" /></article>)}
       </section>
-      <section className="grid" aria-label="Статистика отзывов">
-        <article><span>Всего</span><strong>{stats.total}</strong></article>
-        <article className="positive"><span>Положительных</span><strong>{stats.positive}</strong></article>
-        <article className="negative"><span>Отрицательных</span><strong>{stats.negative}</strong></article>
-        <article className="neutral"><span>Нейтральных</span><strong>{stats.neutral}</strong></article>
-      </section>
-      <section className="panel">
-        <h2>Оставить отзыв</h2>
+      <section className="content-grid">
+        <section className="panel add-review">
+          <div className="section-heading"><div><p className="kicker">Новый отзыв</p><h2>Добавить отзыв</h2></div></div>
         <form onSubmit={submit}>
-          <textarea value={text} onChange={(event) => setText(event.target.value)} placeholder="Например: Отличный сервис, обязательно вернусь!" rows="5" />
-          <button disabled={loading}>{loading ? "Анализируем…" : "Отправить на анализ"}</button>
+          <label htmlFor="review-text">Текст отзыва</label>
+          <textarea id="review-text" value={text} onChange={(event) => setText(event.target.value)} placeholder="Например: Отличный сервис, обязательно вернусь!" rows="7" />
+          <div className="form-footer"><span>{text.trim().length}/2000</span><button disabled={loading}>{loading ? "Сохраняем…" : "Добавить отзыв"}</button></div>
         </form>
         {message && <p className="message" role="status">{message}</p>}
+        </section>
+        <section className="panel recent-reviews">
+          <div className="heading"><div><p className="kicker">История</p><h2>Последние отзывы</h2></div><button className="secondary" onClick={loadData}>Обновить</button></div>
+          {reviews.length === 0 ? <p className="empty">Отзывов пока нет. Добавьте первый, чтобы увидеть его здесь.</p> : <div className="reviews">{reviews.map((review) => <article className="review" key={review.id}><div className="review-text"><p>{review.text}</p><time dateTime={review.created_at}>{new Date(`${review.created_at}Z`).toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" })}</time></div><div className="review-status"><span className={`badge ${review.sentiment}`}>{labels[review.sentiment]}</span><small>{descriptions[review.sentiment]}</small></div></article>)}</div>}
+        </section>
       </section>
-      <section className="panel">
-        <div className="heading"><h2>Последние отзывы</h2><button className="secondary" onClick={loadData}>Обновить</button></div>
-        {reviews.length === 0 ? <p className="empty">Отзывов пока нет — добавьте первый.</p> : <div className="reviews">{reviews.map((review) => <article className="review" key={review.id}><p>{review.text}</p><span className={`badge ${review.sentiment}`}>{labels[review.sentiment]}</span></article>)}</div>}
-      </section>
-      <p className="note">Текущая версия использует словарный baseline. Она не является обученной AI-моделью и нужна как начальная точка для дальнейшего сравнения моделей.</p>
     </main>
   );
 }
