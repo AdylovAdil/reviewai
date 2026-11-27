@@ -1,0 +1,19 @@
+id,text,language,label,source
+1,"Отличный сервис, еда была очень вкусной!",ru,positive,manual_demo
+2,"Спасибо, заказ принесли быстро.",ru,positive,manual_demo
+3,"Очень хороший кофе и приветливый персонал.",ru,positive,manual_demo
+4,"Ждали заказ слишком долго, кофе принесли холодным.",ru,negative,manual_demo
+5,"Невкусно и дорого, больше не приду.",ru,negative,manual_demo
+6,"Официант разговаривал грубо, это ужасно.",ru,negative,manual_demo
+7,"Кафе находится рядом с университетом.",ru,neutral,manual_demo
+8,"Заказ был сделан во вторник в обед.",ru,neutral,manual_demo
+9,"В меню есть завтраки и десерты.",ru,neutral,manual_demo
+10,"Тейлөө абдан жакшы болду, рахмат!",ky,positive,manual_demo
+11,"Тамак даамдуу экен, кайра келем.",ky,positive,manual_demo
+12,"Кызмат өтө жай болду, көп күттүк.",ky,negative,manual_demo
+13,"Тамак муздак болуп калды.",ky,negative,manual_demo
+14,"Кафе саат тогузда ачылат.",ky,neutral,manual_demo
+15,"Менюда улуттук тамактар бар.",ky,neutral,manual_demo
+16,"Сервис жакшы, но заказ ждали долго.",mixed,negative,manual_demo
+17,"Абдан вкусно, спасибо!",mixed,positive,manual_demo
+18,"Баасы 500 сом, заказ готов через 15 минут.",mixed,neutral,manual_demo

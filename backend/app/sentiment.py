@@ -12,6 +12,7 @@ NEGATIVE_WORDS = {
     "дорого", "хамство", "разочарован", "разочарована", "не рекомендую",
     "холодный", "проблема", "обман", "медленно",
 }
+NEGATIVE_PHRASES = {"не рекомендую"}
 
 
 def analyze_sentiment(text: str) -> str:
@@ -25,8 +26,8 @@ def analyze_sentiment(text: str) -> str:
     negative = sum(token in NEGATIVE_WORDS for token in tokens)
 
     # Check phrases that should count as negative despite containing a positive word.
-    if "не рекомендую" in normalized:
-        negative += 1
+    # Weight the phrase above the positive marker in the word "рекомендую".
+    negative += 2 * sum(phrase in normalized for phrase in NEGATIVE_PHRASES)
 
     if positive > negative:
         return "positive"
