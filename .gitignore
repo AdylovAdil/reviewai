@@ -4,6 +4,10 @@ backend/__pycache__/
 backend/app/__pycache__/
 backend/tests/__pycache__/
 backend/reviewai.db
+backend/.hf_cache/
+backend/.pip-install.pid
+backend/pip-install.log
+backend/pip-install-error.log
 
 # Node / Next.js
 frontend/node_modules/
