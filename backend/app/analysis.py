@@ -37,6 +37,14 @@ class LocalRussianNlpClassifier:
         self._pipeline = None
         self._error: str | None = None
 
+    @property
+    def status(self) -> str:
+        if self._pipeline is not None:
+            return "Загружена"
+        if self._error is not None:
+            return "Недоступна; используется базовый анализ"
+        return "Не загружена; загрузка при первом запросе"
+
     def predict(self, text: str) -> tuple[str, float]:
         if self._pipeline is None:
             try:
