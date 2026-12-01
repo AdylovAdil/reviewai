@@ -18,7 +18,7 @@ import {
   YAxis,
 } from "recharts";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_URL = "/api";
 const sentimentLabels = {
   positive: "Положительная",
   neutral: "Нейтральная",
@@ -30,9 +30,9 @@ const sentimentColors = {
   negative: "#d85d68",
 };
 const classifierLabels = {
-  baseline: "Базовый анализ",
-  "baseline-fallback": "Базовый анализ",
-  "nlp-rubert-tiny2": "NLP-модель",
+  baseline: "Словарный baseline",
+  "baseline-fallback": "Fallback на baseline",
+  "nlp-rubert-tiny2": "RuBERT-tiny2",
   "not-analyzed": "Оценка без текста",
 };
 const ratingTags = {
@@ -213,7 +213,10 @@ function OverviewPage() {
         <StatCard title="Всего отзывов" value={stats?.total ?? 0} note="Все записи в базе" icon="↗" tone="blue" />
         <StatCard title="Средняя оценка" value={stats?.average_rating == null ? "—" : `${stats.average_rating.toFixed(1)} / 5`} note={`${stats?.rated_reviews ?? 0} оценок`} icon="★" tone="amber" />
         <StatCard title="Положительная тональность" value={`${stats?.sentiment_percentages?.positive ?? 0}%`} note={`${stats?.positive ?? 0} из ${stats?.analyzed_reviews ?? 0} текстов`} icon="↗" tone="green" />
-        <StatCard title="Проанализировано" value={stats?.analyzed_reviews ?? 0} note="Текстовые отзывы" icon="◎" tone="blue" />
+        <StatCard title="Текстовых отзывов" value={stats?.total_text_reviews ?? 0} note="Содержат текст" icon="◎" tone="blue" />
+        <StatCard title="Словарный baseline" value={stats?.baseline_reviews ?? 0} note="Прямой baseline-анализ" icon="B" tone="slate" />
+        <StatCard title="Fallback на baseline" value={stats?.baseline_fallback_reviews ?? 0} note="NLP не применялась" icon="↩" tone="amber" />
+        <StatCard title="RuBERT-tiny2" value={stats?.nlp_model_reviews ?? 0} note="Фактические NLP-анализы" icon="N" tone="blue" />
         <StatCard title="Отрицательные" value={stats?.negative ?? 0} note={`${stats?.sentiment_percentages?.negative ?? 0}% текстовых отзывов`} icon="↓" tone="red" />
         <StatCard title="Оценка без текста" value={stats?.rating_only_reviews ?? 0} note="Тональность не анализировалась" icon="★" tone="slate" />
       </section>
@@ -312,7 +315,10 @@ function AnalyticsPage() {
           <section className="stats-grid analytics-summary" aria-label="Итоговые показатели">
             <StatCard title="Отзывов в выборке" value={stats.total} note="С учётом фильтров" icon="↗" tone="blue" />
             <StatCard title="Средняя оценка" value={stats.average_rating == null ? "—" : `${stats.average_rating.toFixed(1)} / 5`} note={`${stats.rated_reviews} оценок`} icon="★" tone="amber" />
-            <StatCard title="Текстов проанализировано" value={stats.analyzed_reviews} note="Без оценок без текста" icon="◎" tone="green" />
+            <StatCard title="Текстовых отзывов" value={stats.total_text_reviews} note="Содержат текст" icon="◎" tone="green" />
+            <StatCard title="Словарный baseline" value={stats.baseline_reviews} note="Прямой baseline-анализ" icon="B" tone="slate" />
+            <StatCard title="Fallback на baseline" value={stats.baseline_fallback_reviews} note="Без NLP-модели" icon="↩" tone="amber" />
+            <StatCard title="RuBERT-tiny2" value={stats.nlp_model_reviews} note="Фактические NLP-анализы" icon="N" tone="blue" />
             <StatCard title="Отрицательные отзывы" value={stats.negative} note={`${stats.sentiment_percentages.negative}% проанализированных`} icon="↓" tone="red" />
           </section>
           <section className="charts-grid">
@@ -624,7 +630,7 @@ function SettingsPage() {
         <div className="section-heading"><div><p className="eyebrow">Обработка текста</p><h2>Анализ тональности</h2></div><span className="settings-icon model">◎</span></div>
         <dl className="settings-list">
           <div><dt>Модель</dt><dd>{settings.nlp_model.id}</dd></div>
-          <div><dt>Статус</dt><dd><span className={`status-pill ${settings.nlp_model.status === "Загружена" ? "ready" : ""}`}><i />{settings.nlp_model.status}</span></dd></div>
+          <div><dt>Статус</dt><dd><span className={`status-pill ${settings.nlp_model.state === "loaded" ? "ready" : ""}`}><i />{settings.nlp_model.label}</span></dd></div>
         </dl>
       </section>
       <section className="panel settings-card">

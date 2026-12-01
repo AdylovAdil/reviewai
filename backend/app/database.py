@@ -167,6 +167,10 @@ def get_stats(
         "group_by": group_by,
         "total": len(rows),
         "analyzed_reviews": 0,
+        "total_text_reviews": 0,
+        "baseline_reviews": 0,
+        "baseline_fallback_reviews": 0,
+        "nlp_model_reviews": 0,
         "positive": 0,
         "negative": 0,
         "neutral": 0,
@@ -188,6 +192,11 @@ def get_stats(
     rating_sum = 0
     tag_counts: dict[str, int] = {}
     activity_by_date: dict[str, dict] = {}
+    classifier_counts = {
+        "baseline": "baseline_reviews",
+        "baseline-fallback": "baseline_fallback_reviews",
+        "nlp-rubert-tiny2": "nlp_model_reviews",
+    }
 
     for row in rows:
         review_day = row["created_at"][:10]
@@ -202,7 +211,13 @@ def get_stats(
         )
         activity["reviews"] += 1
 
-        is_analyzed = row["classifier"] != "not-analyzed" and row["text"].strip()
+        has_text = bool(row["text"].strip())
+        is_analyzed = has_text and row["classifier"] in classifier_counts
+        if has_text:
+            stats["total_text_reviews"] += 1
+            metric = classifier_counts.get(row["classifier"])
+            if metric:
+                stats[metric] += 1
         if is_analyzed:
             stats["analyzed_reviews"] += 1
             stats[row["sentiment"]] += 1

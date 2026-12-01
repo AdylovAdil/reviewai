@@ -32,6 +32,10 @@ class AnalyticsTests(unittest.TestCase):
         stats = response.json()
         self.assertEqual(stats["total"], 0)
         self.assertEqual(stats["analyzed_reviews"], 0)
+        self.assertEqual(stats["total_text_reviews"], 0)
+        self.assertEqual(stats["baseline_reviews"], 0)
+        self.assertEqual(stats["baseline_fallback_reviews"], 0)
+        self.assertEqual(stats["nlp_model_reviews"], 0)
         self.assertEqual(stats["positive"], 0)
         self.assertEqual(stats["negative"], 0)
         self.assertEqual(stats["neutral"], 0)
@@ -44,26 +48,32 @@ class AnalyticsTests(unittest.TestCase):
         database.add_review("Очень вкусно", "positive", "ru", "baseline", None, 5, ["Вкусная еда"])
         database.add_review("Долго ждали", "negative", "ru", "baseline", None, None, ["Долгое ожидание"])
         database.add_review("Обычный опыт", "neutral", "ru", "baseline-fallback", None, 3, ["Чистота"])
+        database.add_review("Отличная атмосфера", "positive", "ru", "nlp-rubert-tiny2", 0.92, 4, [])
         database.add_review("", "neutral", "unknown", "not-analyzed", None, 5, ["Вкусная еда"])
 
         response = self.client.get("/stats?period=30d")
 
         self.assertEqual(response.status_code, 200)
         stats = response.json()
-        self.assertEqual(stats["total"], 4)
-        self.assertEqual(stats["analyzed_reviews"], 3)
-        self.assertEqual(stats["positive"], 1)
+        self.assertEqual(stats["total"], 5)
+        self.assertEqual(stats["total_text_reviews"], 4)
+        self.assertEqual(stats["baseline_reviews"], 2)
+        self.assertEqual(stats["baseline_fallback_reviews"], 1)
+        self.assertEqual(stats["nlp_model_reviews"], 1)
+        self.assertEqual(stats["rating_only_reviews"], 1)
+        self.assertEqual(stats["analyzed_reviews"], 4)
+        self.assertEqual(stats["positive"], 2)
         self.assertEqual(stats["negative"], 1)
         self.assertEqual(stats["neutral"], 1)
-        self.assertEqual(stats["sentiment_percentages"], {"positive": 33.3, "negative": 33.3, "neutral": 33.3})
-        self.assertEqual(stats["rated_reviews"], 3)
-        self.assertEqual(stats["average_rating"], 4.33)
+        self.assertEqual(stats["sentiment_percentages"], {"positive": 50.0, "negative": 25.0, "neutral": 25.0})
+        self.assertEqual(stats["rated_reviews"], 4)
+        self.assertEqual(stats["average_rating"], 4.25)
         self.assertEqual(
             [(item["rating"], item["count"]) for item in stats["rating_distribution"]],
-            [(5, 2), (4, 0), (3, 1), (2, 0), (1, 0)],
+            [(5, 2), (4, 1), (3, 1), (2, 0), (1, 0)],
         )
-        self.assertEqual(stats["popular_tags"][0], {"tag": "Вкусная еда", "count": 2, "percentage": 50.0})
-        self.assertEqual(sum(item["reviews"] for item in stats["activity"]), 4)
+        self.assertEqual(stats["popular_tags"][0], {"tag": "Вкусная еда", "count": 2, "percentage": 40.0})
+        self.assertEqual(sum(item["reviews"] for item in stats["activity"]), 5)
         self.assertEqual(sum(item["average_rating"] is not None for item in stats["activity"]), 1)
 
     def test_rejects_unknown_period(self):
@@ -100,7 +110,8 @@ class AnalyticsTests(unittest.TestCase):
         self.assertEqual(settings.status_code, 200)
         self.assertEqual(settings.json()["database"]["review_count"], 2)
         self.assertEqual([item["code"] for item in settings.json()["supported_languages"]], ["ru", "ky"])
-        self.assertIn("первом запросе", settings.json()["nlp_model"]["status"])
+        self.assertIn(settings.json()["nlp_model"]["state"], {"loaded", "downloaded", "unavailable"})
+        self.assertTrue(settings.json()["nlp_model"]["label"])
 
     def test_rejects_inverted_date_range_and_unsupported_language(self):
         inverted_range = self.client.get("/stats?date_from=2026-02-01&date_to=2026-01-01")

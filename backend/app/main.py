@@ -157,5 +157,5 @@ def settings() -> dict:
             {"code": "ky", "name": "Кыргызский"},
         ],
         "database": get_database_info(),
-        "nlp_model": {"id": MODEL_ID, "status": nlp_classifier.status},
+        "nlp_model": {"id": MODEL_ID, **nlp_classifier.status},
     }
