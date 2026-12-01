@@ -1,8 +1,8 @@
 import "./globals.css";
 
 export const metadata = {
-  title: "ReviewAI",
-  description: "Анализ тональности отзывов клиентов",
+  title: "ReviewAI — аналитика отзывов",
+  description: "Аналитическая платформа обратной связи клиентов",
 };
 
 export default function RootLayout({ children }) {
