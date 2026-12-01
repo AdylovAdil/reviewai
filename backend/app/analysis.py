@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import unicodedata
 
-from .sentiment import analyze_sentiment
+from .sentiment import analyze_sentiment, has_mixed_signals
 
 MODEL_ID = "seara/rubert-tiny2-russian-sentiment"
 CACHE_DIR = Path(__file__).resolve().parent.parent / ".hf_cache" / "hub"
@@ -159,6 +159,12 @@ def analyze_review(text: str, method: str = "auto") -> AnalysisResult:
 
     try:
         sentiment, confidence = nlp_classifier.predict(text)
+        if has_mixed_signals(text):
+            return AnalysisResult(
+                "mixed",
+                "nlp-rubert-tiny2+mixed-signals",
+                language,
+            )
         return AnalysisResult(sentiment, "nlp-rubert-tiny2", language, confidence)
     except RuntimeError as error:
         return AnalysisResult(analyze_sentiment(text), "baseline-fallback", language, warning=str(error))

@@ -44,6 +44,23 @@ class AnalysisServiceTests(unittest.TestCase):
         self.assertEqual(result.language, "mixed")
         predict.assert_not_called()
 
+    def test_russian_mixed_sentiment_overrides_three_class_model_transparently(self):
+        with patch("app.analysis.nlp_classifier.predict", return_value=("positive", 0.94)):
+            result = analyze_review("Еда вкусная, но сервис медленный.")
+
+        self.assertEqual(result.sentiment, "mixed")
+        self.assertEqual(result.classifier, "nlp-rubert-tiny2+mixed-signals")
+        self.assertIsNone(result.confidence)
+
+    def test_kyrgyz_mixed_sentiment_uses_baseline_fallback(self):
+        with patch("app.analysis.nlp_classifier.predict") as predict:
+            result = analyze_review("Тамак даамдуу, бирок кызмат жай болду.")
+
+        self.assertEqual(result.sentiment, "mixed")
+        self.assertEqual(result.classifier, "baseline-fallback")
+        self.assertEqual(result.language, "ky")
+        predict.assert_not_called()
+
     def test_russian_uses_baseline_fallback_when_local_model_is_unavailable(self):
         with patch("app.analysis.nlp_classifier.predict", side_effect=RuntimeError("model unavailable")):
             result = analyze_review("Отличный сервис")

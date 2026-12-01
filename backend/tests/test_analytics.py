@@ -39,6 +39,7 @@ class AnalyticsTests(unittest.TestCase):
         self.assertEqual(stats["positive"], 0)
         self.assertEqual(stats["negative"], 0)
         self.assertEqual(stats["neutral"], 0)
+        self.assertEqual(stats["mixed"], 0)
         self.assertEqual(stats["average_rating"], None)
         self.assertEqual(stats["rating_distribution"][0]["percentage"], 0)
         self.assertEqual(stats["popular_tags"], [])
@@ -65,7 +66,12 @@ class AnalyticsTests(unittest.TestCase):
         self.assertEqual(stats["positive"], 2)
         self.assertEqual(stats["negative"], 1)
         self.assertEqual(stats["neutral"], 1)
-        self.assertEqual(stats["sentiment_percentages"], {"positive": 50.0, "negative": 25.0, "neutral": 25.0})
+        self.assertEqual(stats["sentiment_percentages"], {
+            "positive": 50.0,
+            "negative": 25.0,
+            "neutral": 25.0,
+            "mixed": 0.0,
+        })
         self.assertEqual(stats["rated_reviews"], 4)
         self.assertEqual(stats["average_rating"], 4.25)
         self.assertEqual(
@@ -75,6 +81,40 @@ class AnalyticsTests(unittest.TestCase):
         self.assertEqual(stats["popular_tags"][0], {"tag": "Вкусная еда", "count": 2, "percentage": 40.0})
         self.assertEqual(sum(item["reviews"] for item in stats["activity"]), 5)
         self.assertEqual(sum(item["average_rating"] is not None for item in stats["activity"]), 1)
+
+    def test_mixed_sentiment_counts_percentages_and_rating_comparison(self):
+        database.add_review(
+            "Хорошая еда, но сервис медленный",
+            "mixed",
+            "ru",
+            "nlp-rubert-tiny2+mixed-signals",
+            None,
+            2,
+        )
+        database.add_review("Отличная еда", "positive", "ru", "baseline", None, 5)
+        database.add_review("", "neutral", "unknown", "not-analyzed", None, 3)
+
+        response = self.client.get("/stats")
+        mixed_filter = self.client.get("/stats?sentiment=mixed")
+
+        self.assertEqual(response.status_code, 200)
+        stats = response.json()
+        self.assertEqual(stats["analyzed_reviews"], 2)
+        self.assertEqual(stats["mixed"], 1)
+        self.assertEqual(stats["nlp_model_reviews"], 1)
+        self.assertEqual(stats["sentiment_percentages"], {
+            "positive": 50.0,
+            "negative": 0.0,
+            "neutral": 0.0,
+            "mixed": 50.0,
+        })
+        self.assertEqual(
+            next(item for item in stats["sentiment_distribution"] if item["sentiment"] == "mixed"),
+            {"sentiment": "mixed", "count": 1, "percentage": 50.0},
+        )
+        self.assertEqual(stats["sentiment_by_rating"][1]["mixed"], 1)
+        self.assertEqual(mixed_filter.status_code, 200)
+        self.assertEqual(mixed_filter.json()["total"], 1)
 
     def test_rejects_unknown_period(self):
         response = self.client.get("/stats?period=year")

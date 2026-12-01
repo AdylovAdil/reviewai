@@ -22,17 +22,20 @@ const API_URL = "/api";
 const sentimentLabels = {
   positive: "Положительная",
   neutral: "Нейтральная",
+  mixed: "Смешанная",
   negative: "Отрицательная",
 };
 const sentimentColors = {
   positive: "#2b9a70",
   neutral: "#5b83d7",
+  mixed: "#a16bc1",
   negative: "#d85d68",
 };
 const classifierLabels = {
   baseline: "Словарный baseline",
   "baseline-fallback": "Fallback на baseline",
   "nlp-rubert-tiny2": "RuBERT-tiny2",
+  "nlp-rubert-tiny2+mixed-signals": "RuBERT + mixed-сигналы",
   "not-analyzed": "Оценка без текста",
 };
 const ratingTags = {
@@ -213,6 +216,7 @@ function OverviewPage() {
         <StatCard title="Всего отзывов" value={stats?.total ?? 0} note="Все записи в базе" icon="↗" tone="blue" />
         <StatCard title="Средняя оценка" value={stats?.average_rating == null ? "—" : `${stats.average_rating.toFixed(1)} / 5`} note={`${stats?.rated_reviews ?? 0} оценок`} icon="★" tone="amber" />
         <StatCard title="Положительная тональность" value={`${stats?.sentiment_percentages?.positive ?? 0}%`} note={`${stats?.positive ?? 0} из ${stats?.analyzed_reviews ?? 0} текстов`} icon="↗" tone="green" />
+        <StatCard title="Смешанная тональность" value={stats?.mixed ?? 0} note={`${stats?.sentiment_percentages?.mixed ?? 0}% текстовых отзывов`} icon="↔" tone="purple" />
         <StatCard title="Текстовых отзывов" value={stats?.total_text_reviews ?? 0} note="Содержат текст" icon="◎" tone="blue" />
         <StatCard title="Словарный baseline" value={stats?.baseline_reviews ?? 0} note="Прямой baseline-анализ" icon="B" tone="slate" />
         <StatCard title="Fallback на baseline" value={stats?.baseline_fallback_reviews ?? 0} note="NLP не применялась" icon="↩" tone="amber" />
@@ -288,7 +292,7 @@ function AnalyticsPage() {
   const sentimentData = stats?.sentiment_distribution || [];
   const ratingData = [...(stats?.rating_distribution || [])].sort((a, b) => a.rating - b.rating);
   const sentimentByRating = stats?.sentiment_by_rating || [];
-  const hasSentimentByRating = sentimentByRating.some((item) => item.positive + item.neutral + item.negative > 0);
+  const hasSentimentByRating = sentimentByRating.some((item) => item.positive + item.neutral + item.negative + item.mixed > 0);
   const hasRatingData = (stats?.rated_reviews || 0) > 0;
   const tagData = stats?.popular_tags || [];
   const tagChartHeight = Math.max(220, Math.min(420, tagData.slice(0, 10).length * 34 + 48));
@@ -301,7 +305,7 @@ function AnalyticsPage() {
         <div className="filter-grid analytics-filters">
           <label>Период данных<select name="period" value={filters.period} onChange={updateFilter}><option value="all">За всё время</option><option value="7d">Последние 7 дней</option><option value="30d">Последние 30 дней</option><option value="90d">Последние 90 дней</option></select></label>
           <label>Язык<select name="language" value={filters.language} onChange={updateFilter}><option value="">Все языки</option><option value="ru">Русский</option><option value="ky">Кыргызский</option></select></label>
-          <label>Тональность<select name="sentiment" value={filters.sentiment} onChange={updateFilter}><option value="">Любая тональность</option><option value="positive">Положительная</option><option value="neutral">Нейтральная</option><option value="negative">Отрицательная</option></select></label>
+          <label>Тональность<select name="sentiment" value={filters.sentiment} onChange={updateFilter}><option value="">Любая тональность</option><option value="positive">Положительная</option><option value="neutral">Нейтральная</option><option value="mixed">Смешанная</option><option value="negative">Отрицательная</option></select></label>
           <label>Оценка<select name="rating" value={filters.rating} onChange={updateFilter}><option value="">Любая оценка</option>{[5, 4, 3, 2, 1].map((rating) => <option value={rating} key={rating}>{rating} звёзд</option>)}</select></label>
           <label>С даты<input name="date_from" type="date" value={filters.date_from} onChange={updateFilter} /></label>
           <label>По дату<input name="date_to" type="date" value={filters.date_to} onChange={updateFilter} /></label>
@@ -320,6 +324,7 @@ function AnalyticsPage() {
             <StatCard title="Fallback на baseline" value={stats.baseline_fallback_reviews} note="Без NLP-модели" icon="↩" tone="amber" />
             <StatCard title="RuBERT-tiny2" value={stats.nlp_model_reviews} note="Фактические NLP-анализы" icon="N" tone="blue" />
             <StatCard title="Отрицательные отзывы" value={stats.negative} note={`${stats.sentiment_percentages.negative}% проанализированных`} icon="↓" tone="red" />
+            <StatCard title="Смешанные отзывы" value={stats.mixed} note={`${stats.sentiment_percentages.mixed}% проанализированных`} icon="↔" tone="purple" />
           </section>
           <section className="charts-grid">
             <ChartPanel title="Распределение тональности" description="Только отзывы с проанализированным текстом">
@@ -404,6 +409,7 @@ function AnalyticsPage() {
                     <Legend formatter={(value) => sentimentLabels[value]} />
                     <Bar dataKey="positive" name="positive" fill={sentimentColors.positive} radius={[4, 4, 0, 0]} />
                     <Bar dataKey="neutral" name="neutral" fill={sentimentColors.neutral} radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="mixed" name="mixed" fill={sentimentColors.mixed} radius={[4, 4, 0, 0]} />
                     <Bar dataKey="negative" name="negative" fill={sentimentColors.negative} radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
@@ -467,7 +473,7 @@ function ReviewsPage() {
         <div className="filter-grid review-filters">
           <label className="search-field">Поиск по тексту<input type="search" name="search" value={filters.search} onChange={updateFilter} placeholder="Введите слово или фразу" /></label>
           <label>Оценка<select name="rating" value={filters.rating} onChange={updateFilter}><option value="">Любая оценка</option>{[5, 4, 3, 2, 1].map((rating) => <option value={rating} key={rating}>{rating} звёзд</option>)}</select></label>
-          <label>Тональность<select name="sentiment" value={filters.sentiment} onChange={updateFilter}><option value="">Любая</option><option value="positive">Положительная</option><option value="neutral">Нейтральная</option><option value="negative">Отрицательная</option></select></label>
+          <label>Тональность<select name="sentiment" value={filters.sentiment} onChange={updateFilter}><option value="">Любая</option><option value="positive">Положительная</option><option value="neutral">Нейтральная</option><option value="mixed">Смешанная</option><option value="negative">Отрицательная</option></select></label>
           <label>Язык<select name="language" value={filters.language} onChange={updateFilter}><option value="">Все языки</option><option value="ru">Русский</option><option value="ky">Кыргызский</option></select></label>
           <label>С даты<input type="date" name="date_from" value={filters.date_from} onChange={updateFilter} /></label>
           <label>По дату<input type="date" name="date_to" value={filters.date_to} onChange={updateFilter} /></label>

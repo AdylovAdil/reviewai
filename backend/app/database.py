@@ -31,7 +31,7 @@ def initialize_database() -> None:
             CREATE TABLE IF NOT EXISTS reviews (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 text TEXT NOT NULL,
-                sentiment TEXT NOT NULL CHECK(sentiment IN ('positive', 'negative', 'neutral')),
+                sentiment TEXT NOT NULL CHECK(sentiment IN ('positive', 'negative', 'neutral', 'mixed')),
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
             """
@@ -47,6 +47,36 @@ def initialize_database() -> None:
         for name, statement in migrations.items():
             if name not in columns:
                 connection.execute(statement)
+
+        table_sql = connection.execute(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'reviews'"
+        ).fetchone()["sql"]
+        if "'mixed'" not in table_sql:
+            connection.execute(
+                """
+                CREATE TABLE reviews_mixed_migration (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    text TEXT NOT NULL,
+                    sentiment TEXT NOT NULL CHECK(sentiment IN ('positive', 'negative', 'neutral', 'mixed')),
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    language TEXT NOT NULL DEFAULT 'unknown',
+                    classifier TEXT NOT NULL DEFAULT 'baseline',
+                    confidence REAL,
+                    rating INTEGER,
+                    tags TEXT NOT NULL DEFAULT '[]'
+                )
+                """
+            )
+            columns = [
+                row["name"] for row in connection.execute("PRAGMA table_info(reviews)")
+            ]
+            column_list = ", ".join(columns)
+            connection.execute(
+                f"INSERT INTO reviews_mixed_migration ({column_list}) "
+                f"SELECT {column_list} FROM reviews"
+            )
+            connection.execute("DROP TABLE reviews")
+            connection.execute("ALTER TABLE reviews_mixed_migration RENAME TO reviews")
 
 
 def _review_from_row(row: sqlite3.Row) -> dict:
@@ -174,7 +204,8 @@ def get_stats(
         "positive": 0,
         "negative": 0,
         "neutral": 0,
-        "sentiment_percentages": {"positive": 0, "negative": 0, "neutral": 0},
+        "mixed": 0,
+        "sentiment_percentages": {"positive": 0, "negative": 0, "neutral": 0, "mixed": 0},
         "sentiment_distribution": [],
         "rated_reviews": 0,
         "rating_only_reviews": 0,
@@ -186,7 +217,7 @@ def get_stats(
     }
     rating_counts = {rating: 0 for rating in range(5, 0, -1)}
     sentiment_by_rating = {
-        rating: {"rating": rating, "positive": 0, "neutral": 0, "negative": 0}
+        rating: {"rating": rating, "positive": 0, "neutral": 0, "negative": 0, "mixed": 0}
         for rating in range(1, 6)
     }
     rating_sum = 0
@@ -196,6 +227,7 @@ def get_stats(
         "baseline": "baseline_reviews",
         "baseline-fallback": "baseline_fallback_reviews",
         "nlp-rubert-tiny2": "nlp_model_reviews",
+        "nlp-rubert-tiny2+mixed-signals": "nlp_model_reviews",
     }
 
     for row in rows:
@@ -237,7 +269,7 @@ def get_stats(
             tag_counts[tag] = tag_counts.get(tag, 0) + 1
 
     if stats["analyzed_reviews"]:
-        for sentiment in ("positive", "negative", "neutral"):
+        for sentiment in ("positive", "negative", "neutral", "mixed"):
             stats["sentiment_percentages"][sentiment] = round(
                 stats[sentiment] / stats["analyzed_reviews"] * 100, 1
             )
@@ -247,7 +279,7 @@ def get_stats(
             "count": stats[sentiment],
             "percentage": stats["sentiment_percentages"][sentiment],
         }
-        for sentiment in ("positive", "neutral", "negative")
+        for sentiment in ("positive", "neutral", "mixed", "negative")
     ]
 
     stats["rated_reviews"] = sum(rating_counts.values())

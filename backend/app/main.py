@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 from datetime import date
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,6 +16,7 @@ RATING_TAGS = {
     4: ["Вкусная еда", "Хорошее обслуживание", "Чистота", "Уютная атмосфера"],
     5: ["Отличная еда", "Быстрое обслуживание", "Вежливый персонал", "Приятная атмосфера", "Хорошее соотношение цены и качества"],
 }
+Sentiment = Literal["positive", "negative", "neutral", "mixed"]
 
 
 @asynccontextmanager
@@ -42,7 +44,7 @@ class ReviewCreate(BaseModel):
 class Review(BaseModel):
     id: int
     text: str
-    sentiment: str
+    sentiment: Sentiment
     language: str
     classifier: str
     confidence: float | None = None
@@ -65,7 +67,7 @@ def get_reviews(
     date_to: date | None = None,
     search: str | None = Query(default=None, max_length=200),
 ) -> list[dict]:
-    if sentiment and sentiment not in {"positive", "negative", "neutral"}:
+    if sentiment and sentiment not in {"positive", "negative", "neutral", "mixed"}:
         raise HTTPException(status_code=422, detail="Неизвестная тональность для фильтра.")
     if language and language not in {"ru", "ky"}:
         raise HTTPException(status_code=422, detail="Неизвестный язык для фильтра.")
@@ -130,7 +132,7 @@ def stats(
         raise HTTPException(status_code=422, detail="Неизвестный период статистики.")
     if language and language not in {"ru", "ky"}:
         raise HTTPException(status_code=422, detail="Неизвестный язык для фильтра.")
-    if sentiment and sentiment not in {"positive", "negative", "neutral"}:
+    if sentiment and sentiment not in {"positive", "negative", "neutral", "mixed"}:
         raise HTTPException(status_code=422, detail="Неизвестная тональность для фильтра.")
     if group_by not in {"daily", "weekly", "monthly"}:
         raise HTTPException(status_code=422, detail="Неизвестный интервал группировки.")

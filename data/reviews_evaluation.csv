@@ -14,6 +14,6 @@ id,text,language,label,source
 13,"Тамак муздак болуп калды.",ky,negative,manual_demo
 14,"Кафе саат тогузда ачылат.",ky,neutral,manual_demo
 15,"Менюда улуттук тамактар бар.",ky,neutral,manual_demo
-16,"Сервис жакшы, но заказ ждали долго.",mixed,negative,manual_demo
+16,"Сервис жакшы, но заказ ждали долго.",mixed,mixed,manual_demo
 17,"Абдан вкусно, спасибо!",mixed,positive,manual_demo
 18,"Баасы 500 сом, заказ готов через 15 минут.",mixed,neutral,manual_demo

@@ -9,7 +9,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.analysis import analyze_review
 
-LABELS = ("positive", "negative", "neutral")
+LABELS = ("positive", "negative", "neutral", "mixed")
 DATASET = Path(__file__).resolve().parents[2] / "data" / "reviews_evaluation.csv"
 
 
@@ -32,9 +32,9 @@ def calculate_metrics(expected: list[str], predicted: list[str]) -> dict:
     return {
         "samples": len(expected),
         "accuracy": round(accuracy, 4),
-        "macro_precision": round(sum(item["precision"] for item in per_label.values()) / 3, 4),
-        "macro_recall": round(sum(item["recall"] for item in per_label.values()) / 3, 4),
-        "macro_f1": round(sum(item["f1"] for item in per_label.values()) / 3, 4),
+        "macro_precision": round(sum(item["precision"] for item in per_label.values()) / len(LABELS), 4),
+        "macro_recall": round(sum(item["recall"] for item in per_label.values()) / len(LABELS), 4),
+        "macro_f1": round(sum(item["f1"] for item in per_label.values()) / len(LABELS), 4),
         "per_label": per_label,
         "confusion_matrix": confusion,
     }

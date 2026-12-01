@@ -47,6 +47,17 @@ class ReviewFeatureTests(unittest.TestCase):
         self.assertIsNone(response.json()["rating"])
         self.assertEqual(response.json()["tags"], [])
 
+    def test_mixed_sentiment_is_valid_and_filterable(self):
+        with patch("app.main.analyze_review", return_value=AnalysisResult("mixed", "baseline", "ru")):
+            response = self.client.post("/reviews", json={"text": "Еда вкусная, но сервис медленный."})
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["sentiment"], "mixed")
+        filtered = self.client.get("/reviews?sentiment=mixed")
+        self.assertEqual(filtered.status_code, 200)
+        self.assertEqual(len(filtered.json()), 1)
+        self.assertEqual(filtered.json()[0]["sentiment"], "mixed")
+
     def test_rating_only_review_is_saved_without_analysis(self):
         with patch("app.main.analyze_review") as analyze:
             response = self.client.post(
@@ -93,7 +104,7 @@ class ReviewFeatureTests(unittest.TestCase):
                     CREATE TABLE reviews (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         text TEXT NOT NULL,
-                        sentiment TEXT NOT NULL,
+                        sentiment TEXT NOT NULL CHECK(sentiment IN ('positive', 'negative', 'neutral')),
                         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                         language TEXT NOT NULL DEFAULT 'unknown',
                         classifier TEXT NOT NULL DEFAULT 'baseline',
@@ -108,11 +119,53 @@ class ReviewFeatureTests(unittest.TestCase):
 
             database.initialize_database()
             reviews = database.list_reviews()
+            mixed_review = database.add_review(
+                "Еда вкусная, но сервис медленный.", "mixed", "ru", "baseline", None
+            )
 
         self.assertEqual(len(reviews), 1)
+        self.assertEqual(reviews[0]["id"], 1)
         self.assertEqual(reviews[0]["text"], "Старый отзыв")
         self.assertIsNone(reviews[0]["rating"])
         self.assertEqual(reviews[0]["tags"], [])
+        self.assertEqual(mixed_review["sentiment"], "mixed")
+
+    def test_sentiment_migration_preserves_rating_tags_and_confidence(self):
+        legacy_database = Path(self.temporary_directory.name) / "complete-legacy.db"
+        with patch.object(database, "DATABASE_PATH", legacy_database):
+            with database.get_connection() as connection:
+                connection.execute(
+                    """
+                    CREATE TABLE reviews (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        text TEXT NOT NULL,
+                        sentiment TEXT NOT NULL CHECK(sentiment IN ('positive', 'negative', 'neutral')),
+                        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        language TEXT NOT NULL DEFAULT 'unknown',
+                        classifier TEXT NOT NULL DEFAULT 'baseline',
+                        confidence REAL,
+                        rating INTEGER,
+                        tags TEXT NOT NULL DEFAULT '[]'
+                    )
+                    """
+                )
+                connection.execute(
+                    """
+                    INSERT INTO reviews
+                    (text, sentiment, language, classifier, confidence, rating, tags)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    ("Старый отзыв", "positive", "ru", "nlp-rubert-tiny2", 0.87, 4, '["Чистота"]'),
+                )
+
+            database.initialize_database()
+            review = database.list_reviews()[0]
+
+        self.assertEqual(review["id"], 1)
+        self.assertEqual(review["text"], "Старый отзыв")
+        self.assertEqual(review["confidence"], 0.87)
+        self.assertEqual(review["rating"], 4)
+        self.assertEqual(review["tags"], ["Чистота"])
 
 
 if __name__ == "__main__":
